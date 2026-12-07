@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0d0d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ringrechner" />
+  <meta name="application-name" content="Ringrechner" />
+  <meta name="description" content="Ringrechner – Mehrere Serien, X & F, Auswertung & Verlauf" />
+  <meta name="msapplication-TileColor" content="#0d0d0d" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <title>Ringrechner</title>
+  <style>
+    :root {
+      --bg: #f0f0f0;
+      --bg-elevated: #ffffff;
+      --card: #ffffff;
+      --text: #1a1a1a;
+      --text-secondary: #5a5a5a;
+      --muted: #8a8a8a;
+      --border: #e0e0e0;
+      --accent: #c9a227;
+      --accent-soft: rgba(201, 162, 39, 0.15);
+      --primary: #1a1a1a;
+      --primary-text: #ffffff;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --tag-bg: #f3f4f6;
+      --tag-text: #374151;
+      --shadow: 0 1px 2px rgba(0,0,0,0.07);
+      --fab-bg: #1a1a1a;
+      --fab-color: #ffffff;
+      --header-bg: #ffffff;
+      --nav-bg: #ffffff;
+      --input-bg: #ffffff;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --x-color: #c9a227;
+      --f-color: #dc2626;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0d0d0d;
+      --bg-elevated: #161616;
+      --card: #1c1c1c;
+      --text: #f5f5f5;
+      --text-secondary: #b0b0b0;
+      --muted: #777777;
+      --border: #2a2a2a;
+      --accent: #d4af37;
+      --accent-soft: rgba(212, 175, 55, 0.18);
+      --primary: #f5f5f5;
+      --primary-text: #0d0d0d;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --tag-bg: #2a2a2a;
+      --tag-text: #d1d5db;
+      --shadow: 0 1px 3px rgba(0,0,0,0.35);
+      --fab-bg: #f5f5f5;
+      --fab-color: #0d0d0d;
+      --header-bg: #121212;
+      --nav-bg: #121212;
+      --input-bg: #1c1c1c;
+      --x-color: #d4af37;
+      --f-color: #ef4444;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      position: relative;
+    }
+
+    .app-header {
+      background: var(--header-bg);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--accent);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding-top: max(6px, env(safe-area-inset-top));
+    }
+
+    .header-left { display: flex; align-items: center; gap: 8px; }
+
+    .logo {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .logo svg { width: 15px; height: 15px; color: #0d0d0d; }
+
+    .header-title h1 { font-size: 1.05rem; font-weight: 700; line-height: 1.15; }
+    .header-title span { font-size: 0.65rem; color: var(--muted); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+    }
+    .theme-toggle, .menu-toggle {
+      width: 34px; height: 34px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .menu-panel {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 220px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      padding: 8px;
+      z-index: 80;
+    }
+    .menu-panel.show { display: block; }
+    .menu-panel-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 8px 6px;
+    }
+    .menu-option {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .menu-option span {
+      font-size: 0.7rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+    .menu-option:hover { background: var(--bg); }
+    .menu-option.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .menu-option.active span { color: var(--accent); opacity: 0.85; }
+    .menu-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 4px;
+    }
+    .help-modal .modal {
+      max-height: 85dvh;
+      overflow-y: auto;
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .help-section {
+      margin-bottom: 14px;
+    }
+    .help-section h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--accent);
+    }
+    .help-section p, .help-section li {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .help-section ul {
+      padding-left: 1.15em;
+      margin: 4px 0;
+    }
+    .help-section li { margin-bottom: 3px; }
+    .help-example {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .help-example strong { color: var(--text); }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 72px;
+    }
+
+    .section-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px 4px;
+    }
+    .section-header h2 { font-size: 1.1rem; font-weight: 700; }
+
+    .btn-row { display: flex; gap: 6px; }
+
+    .btn {
+      border: none; border-radius: 999px; font-weight: 600; font-size: 0.75rem;
+      padding: 5px 10px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: transform 0.1s; user-select: none;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-primary { background: var(--primary); color: var(--primary-text); }
+    .btn-accent { background: var(--accent); color: #0d0d0d; }
+    .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+
+    .series-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 2px 12px 6px; gap: 8px;
+    }
+    .series-info { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .series-badge {
+      background: var(--accent-soft); color: var(--accent);
+      font-weight: 700; font-size: 0.78rem;
+      padding: 3px 9px; border-radius: 999px; border: 1px solid var(--accent);
+    }
+    .series-meta { font-size: 0.72rem; color: var(--muted); }
+
+    .stats-card {
+      margin: 0 10px 8px;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 8px 6px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex; justify-content: space-around; gap: 4px;
+    }
+    .stat {
+      display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0;
+      user-select: none;
+    }
+    .stat.pressable { cursor: pointer; border-radius: 8px; padding: 2px 4px; }
+    .stat.pressable:active { background: var(--accent-soft); }
+    .stat-value { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+    .stat-label { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; margin-top: 1px; }
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.x-val { color: var(--x-color); }
+    .stat-value.f-val { color: var(--f-color); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      padding: 0 10px 6px;
+    }
+
+    .tile {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      position: relative;
+      min-height: 60px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      cursor: pointer;
+      transition: background 0.1s, transform 0.08s;
+      user-select: none;
+    }
+    .tile:active { transform: scale(0.96); background: var(--bg-elevated); }
+    .tile.tile-split { padding: 0; overflow: hidden; }
+    .tile.tile-split:active { transform: none; background: var(--card); }
+
+    .tile-score {
+      font-size: 1.8rem; font-weight: 700; line-height: 1;
+      color: var(--text); letter-spacing: -0.03em;
+    }
+
+    .tile-count {
+      position: absolute; top: 4px; right: 6px;
+      font-size: 0.85rem; font-weight: 600; color: var(--muted);
+      min-width: 1.1em; text-align: right;
+    }
+    .tile-count.has-value { color: var(--accent); }
+
+    .tile-minus {
+      position: absolute; bottom: 3px; right: 3px;
+      width: 26px; height: 22px; border-radius: 6px;
+      background: var(--tag-bg); border: 1px solid var(--border);
+      color: var(--muted); font-size: 0.72rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 5;
+    }
+    .tile-minus:active { background: var(--border); }
+
+    /* Split tile X | F */
+    .split-half {
+      flex: 1;
+      height: 100%;
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+    }
+    .split-half:active { background: var(--bg-elevated); }
+    .split-half.x-half .split-label { color: var(--x-color); }
+    .split-half.f-half .split-label { color: var(--f-color); }
+    .split-label {
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .split-count {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .split-count.has-value.x-count { color: var(--x-color); }
+    .split-count.has-value.f-count { color: var(--f-color); }
+    .split-minus {
+      position: absolute;
+      bottom: 3px;
+      right: 3px;
+      width: 24px;
+      height: 20px;
+      border-radius: 5px;
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 5;
+    }
+    .split-minus:active { background: var(--border); }
+    .split-divider {
+      width: 1px;
+      align-self: stretch;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+    .tile-split-inner {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      min-height: 60px;
+    }
+
+    /* Corner mode: X on 10 / F on 0 as quarter */
+    .tile.tile-corner {
+      flex-direction: row;
+      align-items: stretch;
+      padding: 0;
+      overflow: hidden;
+    }
+    .tile.tile-corner:active { transform: none; background: var(--card); }
+    .corner-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .corner-main:active { background: var(--bg-elevated); }
+    .corner-side {
+      width: 32%;
+      min-width: 48px;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .corner-side:active { background: var(--bg-elevated); }
+    .corner-side.x-side .corner-side-label { color: var(--x-color); }
+    .corner-side.f-side .corner-side-label { color: var(--f-color); }
+    .corner-side-label {
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .corner-side-count {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .corner-side-count.has-value.x-c { color: var(--x-color); }
+    .corner-side-count.has-value.f-c { color: var(--f-color); }
+    .corner-side-minus {
+      margin-top: 4px;
+      width: 22px;
+      height: 18px;
+      border-radius: 5px;
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.65rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .corner-side-minus:active { background: var(--border); }
+    .tile.tile-corner .tile-score { font-size: 1.55rem; }
+    .tile.tile-corner .tile-count { right: auto; left: 6px; }
+    .tile.tile-corner .tile-minus { right: auto; left: 4px; bottom: 3px; }
+
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 6px 12px;
+      padding: 0 12px 8px; font-size: 0.66rem; color: var(--muted);
+    }
+    .legend span { display: flex; align-items: center; gap: 3px; }
+    .legend b { font-weight: 700; }
+    .legend .x-leg { color: var(--x-color); }
+    .legend .f-leg { color: var(--f-color); }
+
+    .series-list { padding: 0 10px 12px; }
+    .series-list h3 { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+
+    .series-item {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 10px; margin-bottom: 5px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .series-item-left { display: flex; flex-direction: column; gap: 1px; }
+    .series-item-title { font-weight: 600; font-size: 0.85rem; }
+    .series-item-sub { font-size: 0.7rem; color: var(--muted); }
+    .series-item-rings { font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+
+    .history-list { padding: 0 10px 20px; }
+    .history-item {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 12px; margin-bottom: 7px;
+      box-shadow: var(--shadow);
+    }
+    .history-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 3px; }
+    .history-date { font-size: 0.72rem; color: var(--muted); }
+    .history-rings { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+    .history-comment { font-size: 0.82rem; color: var(--text-secondary); margin-top: 2px; font-style: italic; }
+    .history-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .history-rings-detail {
+      display: flex; flex-wrap: wrap; gap: 3px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .ring-chip {
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      white-space: nowrap;
+    }
+    .ring-chip strong { color: var(--text); }
+    .ring-chip.zero { opacity: 0.4; }
+    .ring-chip.x-tag { background: var(--accent-soft); color: var(--x-color); }
+    .ring-chip.x-tag strong { color: var(--x-color); }
+    .tiebreak-note {
+      font-size: 0.68rem;
+      color: var(--muted);
+      padding: 0 12px 8px;
+      line-height: 1.35;
+    }
+    .tag {
+      font-size: 0.65rem; font-weight: 600; padding: 2px 6px; border-radius: 5px;
+      background: var(--tag-bg); color: var(--tag-text);
+    }
+    .tag.green { background: rgba(22, 163, 74, 0.15); color: var(--success); }
+    .tag.x-tag { background: var(--accent-soft); color: var(--x-color); }
+    .tag.f-tag { background: rgba(220, 38, 38, 0.12); color: var(--f-color); }
+
+    .empty { text-align: center; padding: 24px 16px; color: var(--muted); font-size: 0.85rem; }
+
+    .fab {
+      position: fixed;
+      width: 48px; height: 48px; border-radius: 50%;
+      background: var(--fab-bg); color: var(--fab-color);
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: 300; cursor: grab;
+      z-index: 40;
+      touch-action: none;
+      user-select: none;
+      transition: box-shadow 0.15s;
+    }
+    .fab:active, .fab.dragging {
+      cursor: grabbing;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      transform: scale(1.05);
+    }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px;
+      background: var(--nav-bg); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around;
+      padding: 5px 0 max(5px, env(safe-area-inset-bottom)); z-index: 50;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 1px;
+      background: none; border: none; color: var(--muted);
+      font-size: 0.62rem; cursor: pointer; padding: 3px 10px; min-width: 60px;
+    }
+    .nav-item.active { color: var(--accent); }
+    .nav-item svg { width: 20px; height: 20px; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      z-index: 100; display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: var(--card); width: 100%; max-width: 480px;
+      border-radius: 16px 16px 0 0;
+      padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+      animation: slideUp 0.22s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal h3 { font-size: 1.1rem; margin-bottom: 10px; }
+    .modal label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .modal textarea {
+      width: 100%; background: var(--input-bg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 10px; font-size: 0.95rem;
+      color: var(--text); font-family: inherit; resize: none; margin-bottom: 12px;
+    }
+    .modal textarea:focus { outline: none; border-color: var(--accent); }
+    .modal-actions { display: flex; gap: 8px; }
+    .modal-actions .btn { flex: 1; justify-content: center; padding: 10px; font-size: 0.85rem; }
+
+    /* Slider modal */
+    .slider-wrap { margin: 12px 0 16px; }
+    .slider-value {
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--accent);
+    }
+    .slider-value.f-mode { color: var(--f-color); }
+    .slider-input {
+      width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--border);
+      outline: none;
+    }
+    .slider-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 3px solid var(--card);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+    .slider-input.f-mode::-webkit-slider-thumb { background: var(--f-color); }
+    .slider-range {
+      display: flex; justify-content: space-between;
+      font-size: 0.75rem; color: var(--muted); margin-top: 6px;
+    }
+
+    .toast {
+      position: fixed; bottom: 80px; left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      background: #1f2937; color: white; padding: 8px 16px;
+      border-radius: 999px; font-size: 0.85rem; font-weight: 500;
+      opacity: 0; transition: all 0.25s ease; z-index: 200;
+      pointer-events: none; white-space: nowrap; max-width: 90%;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>
+          <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="header-title">
+        <h1>Ringrechner</h1>
+        <span>Schießergebnisse</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="menu-toggle" id="menuToggle" title="X/F-Modus" aria-label="Menü">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/>
+        </svg>
+      </button>
+      <button class="theme-toggle" id="themeToggle" title="Design wechseln">
+        <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+        </svg>
+      </button>
+      <div class="menu-panel" id="menuPanel">
+        <div class="menu-panel-title">X / F Modus</div>
+        <button type="button" class="menu-option" data-xf="corner">
+          An 10 und 0
+          <span>X an 10, F an 0 (je ¼)</span>
+        </button>
+        <button type="button" class="menu-option" data-xf="xonly">
+          Nur X an 10
+          <span>X an der 10er-Taste, kein F</span>
+        </button>
+        <button type="button" class="menu-option" data-xf="split">
+          Geteilte Taste
+          <span>Eigene X|F-Taste unten rechts</span>
+        </button>
+        <button type="button" class="menu-option" data-xf="off">
+          Deaktiviert
+          <span>Kein X und kein F</span>
+        </button>
+        <div class="menu-divider"></div>
+        <button type="button" class="menu-option" id="helpMenuBtn">
+          Hilfe / Funktionen
+          <span>Beschreibung aller Funktionen</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+    <div class="view active" id="viewScoring">
+      <div class="section-header">
+        <h2>Aktuelle Serie</h2>
+        <div class="btn-row">
+          <button class="btn btn-outline" id="undoBtn">Rückgängig</button>
+          <button class="btn btn-danger" id="clearSerieBtn">Leeren</button>
+        </div>
+      </div>
+
+      <div class="series-bar">
+        <div class="series-info">
+          <span class="series-badge" id="serieBadge">Serie 1</span>
+          <span class="series-meta" id="serieMeta">0 Schüsse</span>
+        </div>
+        <button class="btn btn-accent" id="finishSerieBtn">Serie fertig</button>
+      </div>
+
+      <div class="stats-card">
+        <div class="stat">
+          <div class="stat-value" id="totalShots">0</div>
+          <div class="stat-label">Schüsse</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value accent" id="totalRings">0</div>
+          <div class="stat-label">Ringe</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="average">0.00</div>
+          <div class="stat-label">Ø</div>
+        </div>
+        <div class="stat pressable" id="statX" title="Gedrückt halten zum Einstellen">
+          <div class="stat-value x-val" id="totalX">0</div>
+          <div class="stat-label">X</div>
+        </div>
+        <div class="stat pressable" id="statF" title="Gedrückt halten zum Einstellen">
+          <div class="stat-value f-val" id="totalF">0</div>
+          <div class="stat-label">F</div>
+        </div>
+      </div>
+
+      <div class="grid" id="scoreGrid"></div>
+
+      <div class="legend" id="legendText">
+        <span>Tippe Zahl = Treffer · X/F-Modus im Menü (⋮) wählbar</span>
+        <span>Long-Press X/F oben = Slider</span>
+      </div>
+
+      <div class="series-list" id="sessionSeriesList" style="display:none;">
+        <h3>Abgeschlossene Serien</h3>
+        <div id="sessionSeriesItems"></div>
+        <div style="margin-top:8px;">
+          <button class="btn btn-primary" id="saveSessionBtn" style="width:100%; justify-content:center; padding:9px;">
+            Gesamtergebnis speichern
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="viewHistory">
+      <div class="section-header">
+        <h2>Verlauf</h2>
+        <button class="btn btn-outline" id="clearHistoryBtn">Verlauf löschen</button>
+      </div>
+      <p class="tiebreak-note">Bei Ringgleichheit: zuerst Innenzehner (X), dann Anzahl 10, 9, 8 … 0 bis zur ersten Differenz. (Details unter Hilfe / Funktionen.)</p>
+      <div class="history-list" id="historyList">
+        <div class="empty">Noch keine gespeicherten Ergebnisse</div>
+      </div>
+    </div>
+  </main>
+
+  <button class="fab" id="newSerieFab" title="Neue Serie – halten und ziehen zum Verschieben">+</button>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-view="scoring">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>
+        <circle cx="12" cy="12" r="1" fill="currentColor"/>
+      </svg>
+      Rechner
+    </button>
+    <button class="nav-item" data-view="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/>
+      </svg>
+      Verlauf
+    </button>
+  </nav>
+
+  <!-- Save modal -->
+  <div class="modal-overlay" id="saveModal">
+    <div class="modal">
+      <h3>Ergebnis speichern</h3>
+      <div id="savePreview" style="margin-bottom:10px; font-size:0.9rem; color:var(--text-secondary);"></div>
+      <label for="commentInput">Kommentar (optional)</label>
+      <textarea id="commentInput" rows="2" placeholder="z. B. Training 25m, guter Halt..."></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="cancelSaveBtn">Abbrechen</button>
+        <button class="btn btn-accent" id="confirmSaveBtn">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slider modal for X / F -->
+  <div class="modal-overlay" id="sliderModal">
+    <div class="modal">
+      <h3 id="sliderTitle">X einstellen</h3>
+      <div class="slider-wrap">
+        <div class="slider-value" id="sliderValue">0</div>
+        <input type="range" class="slider-input" id="sliderInput" min="0" max="60" value="0" step="1" />
+        <div class="slider-range"><span>0</span><span>60</span></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="cancelSliderBtn">Abbrechen</button>
+        <button class="btn btn-accent" id="confirmSliderBtn">Übernehmen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help / functions description -->
+  <div class="modal-overlay help-modal" id="helpModal">
+    <div class="modal">
+      <h3>Hilfe &amp; Funktionen</h3>
+
+      <div class="help-section">
+        <h4>Treffer eingeben</h4>
+        <ul>
+          <li>Zahlentaste (10–0) tippen = einen Treffer dieses Werts zählen</li>
+          <li><strong>−1</strong> auf der Taste = einen Treffer dieses Werts entfernen</li>
+          <li>Oben: Schüsse, Ringe, Durchschnitt (Ø), X und F</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h4>X und F</h4>
+        <ul>
+          <li><strong>X</strong> = Innenzehner (zählt 10 Ringe + X für den Gleichstand)</li>
+          <li><strong>F</strong> = Fehlschuss (Scheibe nicht getroffen)</li>
+          <li><strong>0</strong> = Scheibe getroffen, aber 0 Ringe (außerhalb der Wertung)</li>
+        </ul>
+        <p style="margin-top:6px;">X/F-Modus im Menü (⋮) wählbar:</p>
+        <ul>
+          <li><strong>An 10 und 0</strong> – X als Viertel der 10, F als Viertel der 0 (je mit −1)</li>
+          <li><strong>Nur X an 10</strong> – X an der 10, F deaktiviert</li>
+          <li><strong>Geteilte Taste</strong> – eigene Taste X|F unten rechts</li>
+          <li><strong>Deaktiviert</strong> – kein X und kein F</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h4>Serien</h4>
+        <ul>
+          <li>Mehrere Serien in einer Session möglich</li>
+          <li><strong>Serie fertig</strong> oder großes <strong>+</strong> (verschiebbar) = Serie abschließen / neue starten</li>
+          <li><strong>Gesamtergebnis speichern</strong> inkl. optionalem Kommentar</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h4>Verlauf</h4>
+        <ul>
+          <li>Die letzten 10 gespeicherten Ergebnisse</li>
+          <li>Pro Ergebnis: Ringe, Schüsse, Ø, X, F, Kommentar</li>
+          <li>Zusätzlich die Aufschlüsselung: wie oft 10, 9, 8 … 0 (und X)</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h4>Gleichstand (Tie-Break)</h4>
+        <p>Bei gleichem Ring-Gesamtergebnis entscheidet der Vergleich in dieser Reihenfolge:</p>
+        <ul>
+          <li>zuerst <strong>Innenzehner (X)</strong> – mehr X liegt vorn</li>
+          <li>bei Gleichstand: Anzahl <strong>10</strong></li>
+          <li>dann <strong>9</strong>, dann <strong>8</strong> … abwärts bis zur ersten Differenz</li>
+        </ul>
+        <div class="help-example">
+          <strong>Beispiel:</strong><br>
+          Ergebnis A: 5× 0<br>
+          Ergebnis B: 3× 0 und 2× F<br>
+          Beide haben 0 Ringe. X und 10…1 sind gleich. Bei den <strong>0</strong> hat A mehr (5 gegen 3) → <strong>A gewinnt</strong>.<br>
+          F fließt in diese Kette nicht ein; A hat außerdem keine Fehlschüsse.
+        </div>
+      </div>
+
+      <div class="help-section">
+        <h4>Weitere Bedienung</h4>
+        <ul>
+          <li><strong>Rückgängig</strong> – letzte Eingabe zurücknehmen</li>
+          <li><strong>Leeren</strong> – aktuelle Serie löschen</li>
+          <li><strong>Long-Press</strong> auf X oder F in der Statistik → Zahl per Slider setzen</li>
+          <li>Design: Hell/Dunkel über das Mond-/Sonnen-Symbol</li>
+          <li>Großes <strong>+</strong> per Drag verschiebbar (Position wird gespeichert)</li>
+        </ul>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-accent" id="closeHelpBtn" style="flex:1; justify-content:center; padding:10px;">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SCORES = ['10', '9', '8', '7', '6', '5', '4', '3', '2', '1', '0'];
+    const DISPLAY_BASE = ['10', '4', '9', '3', '8', '2', '7', '1', '6', '0', '5'];
+    const STORAGE_KEY = 'ringrechner_v5';
+    const HISTORY_KEY = 'ringrechner_history_v5';
+    const FAB_POS_KEY = 'ringrechner_fab_pos';
+    const XF_MODE_KEY = 'ringrechner_xf_mode';
+    const MAX_HISTORY = 10;
+
+    let currentCounts = {};
+    let xCount = 0;
+    let fCount = 0;
+    let historyStack = [];
+    let sessionSeries = [];
+    let serieNumber = 1;
+    let sliderMode = null; // 'x' | 'f'
+    // 'split' | 'xonly' | 'corner' | 'off'
+    let xfMode = localStorage.getItem(XF_MODE_KEY) || 'split';
+    if (!['split', 'xonly', 'corner', 'off'].includes(xfMode)) xfMode = 'split';
+
+    SCORES.forEach(s => currentCounts[s] = 0);
+
+    function getDisplayOrder() {
+      if (xfMode === 'split') return [...DISPLAY_BASE, 'XF'];
+      return [...DISPLAY_BASE];
+    }
+
+    const gridEl = document.getElementById('scoreGrid');
+    const totalShotsEl = document.getElementById('totalShots');
+    const totalRingsEl = document.getElementById('totalRings');
+    const averageEl = document.getElementById('average');
+    const totalXEl = document.getElementById('totalX');
+    const totalFEl = document.getElementById('totalF');
+    const serieBadgeEl = document.getElementById('serieBadge');
+    const serieMetaEl = document.getElementById('serieMeta');
+    const sessionSeriesListEl = document.getElementById('sessionSeriesList');
+    const sessionSeriesItemsEl = document.getElementById('sessionSeriesItems');
+    const toastEl = document.getElementById('toast');
+    const saveModal = document.getElementById('saveModal');
+    const sliderModal = document.getElementById('sliderModal');
+    const sliderInput = document.getElementById('sliderInput');
+    const sliderValue = document.getElementById('sliderValue');
+    const sliderTitle = document.getElementById('sliderTitle');
+    const commentInput = document.getElementById('commentInput');
+    const savePreview = document.getElementById('savePreview');
+    const fab = document.getElementById('newSerieFab');
+
+    // ===== Theme =====
+    function initTheme() {
+      const saved = localStorage.getItem('ringrechner_theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setTheme(saved || (prefersDark ? 'dark' : 'light'));
+    }
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('ringrechner_theme', theme);
+      const icon = document.getElementById('themeIcon');
+      if (theme === 'dark') {
+        icon.innerHTML = '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>';
+      } else {
+        icon.innerHTML = '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>';
+      }
+      document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#0d0d0d' : '#f0f0f0';
+    }
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      setTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+
+    // ===== Grid =====
+    function renderGrid() {
+      gridEl.innerHTML = '';
+      getDisplayOrder().forEach(key => {
+        const tile = document.createElement('div');
+
+        // Modus 1: Geteilte X | F Taste
+        if (key === 'XF') {
+          tile.className = 'tile tile-split';
+          tile.dataset.score = 'XF';
+          tile.innerHTML = `
+            <div class="tile-split-inner">
+              <div class="split-half x-half" data-side="X">
+                <span class="split-count x-count ${xCount > 0 ? 'has-value' : ''}">${xCount}</span>
+                <span class="split-label">X</span>
+                <button class="split-minus" data-side="X" aria-label="X entfernen">−1</button>
+              </div>
+              <div class="split-divider"></div>
+              <div class="split-half f-half" data-side="F">
+                <span class="split-count f-count ${fCount > 0 ? 'has-value' : ''}">${fCount}</span>
+                <span class="split-label">F</span>
+                <button class="split-minus" data-side="F" aria-label="F entfernen">−1</button>
+              </div>
+            </div>
+          `;
+          tile.querySelectorAll('.split-half').forEach(half => {
+            half.addEventListener('click', (e) => {
+              if (e.target.closest('.split-minus')) return;
+              if (half.dataset.side === 'X') addX();
+              else addF();
+            });
+          });
+          tile.querySelectorAll('.split-minus').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (btn.dataset.side === 'X') removeX();
+              else removeF();
+            });
+          });
+          gridEl.appendChild(tile);
+          return;
+        }
+
+        // Modus xonly: X-Viertel nur an 10 | Modus corner: X an 10, F an 0
+        const useXCorner = (xfMode === 'corner' || xfMode === 'xonly') && key === '10';
+        const useFCorner = xfMode === 'corner' && key === '0';
+        if (useXCorner || useFCorner) {
+          const isX = key === '10';
+          const sideCount = isX ? xCount : fCount;
+          const sideLabel = isX ? 'X' : 'F';
+          const sideClass = isX ? 'x-side' : 'f-side';
+          const countClass = isX ? 'x-c' : 'f-c';
+          tile.className = 'tile tile-corner';
+          tile.dataset.score = key;
+          const count = currentCounts[key] || 0;
+          tile.innerHTML = `
+            <div class="corner-main">
+              <div class="tile-count ${count > 0 ? 'has-value' : ''}">${count}</div>
+              <div class="tile-score">${key}</div>
+              <button class="tile-minus" aria-label="Einen ${key} entfernen">−1</button>
+            </div>
+            <div class="corner-side ${sideClass}" data-side="${sideLabel}">
+              <span class="corner-side-label">${sideLabel}</span>
+              <span class="corner-side-count ${countClass} ${sideCount > 0 ? 'has-value' : ''}">${sideCount}</span>
+              <button class="corner-side-minus" data-side="${sideLabel}" aria-label="${sideLabel} entfernen">−1</button>
+            </div>
+          `;
+          tile.querySelector('.corner-main').addEventListener('click', (e) => {
+            if (e.target.closest('.tile-minus')) return;
+            addScore(key);
+          });
+          tile.querySelector('.corner-main .tile-minus').addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeScore(key);
+          });
+          const side = tile.querySelector('.corner-side');
+          side.addEventListener('click', (e) => {
+            if (e.target.closest('.corner-side-minus')) return;
+            if (isX) addX(); else addF();
+          });
+          side.querySelector('.corner-side-minus').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isX) removeX(); else removeF();
+          });
+          gridEl.appendChild(tile);
+          return;
+        }
+
+        // Normale Ring-Tasten (auch 10/0 in split/off)
+        tile.className = 'tile';
+        tile.dataset.score = key;
+        const count = currentCounts[key] || 0;
+        tile.innerHTML = `
+          <div class="tile-count ${count > 0 ? 'has-value' : ''}">${count}</div>
+          <div class="tile-score">${key}</div>
+          <button class="tile-minus" aria-label="Einen ${key} entfernen">−1</button>
+        `;
+        tile.addEventListener('click', (e) => {
+          if (e.target.closest('.tile-minus')) return;
+          addScore(key);
+        });
+        tile.querySelector('.tile-minus').addEventListener('click', (e) => {
+          e.stopPropagation();
+          removeScore(key);
+        });
+        gridEl.appendChild(tile);
+      });
+    }
+
+    function setXfMode(mode) {
+      if (!['split', 'xonly', 'corner', 'off'].includes(mode)) return;
+      xfMode = mode;
+      localStorage.setItem(XF_MODE_KEY, mode);
+      updateMenuUI();
+      renderGrid();
+      updateUI();
+      const labels = {
+        split: 'Geteilte Taste',
+        xonly: 'Nur X an 10',
+        corner: 'An 10 und 0',
+        off: 'X/F aus'
+      };
+      showToast(labels[mode] || mode);
+    }
+
+    function updateMenuUI() {
+      document.querySelectorAll('.menu-option').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.xf === xfMode);
+      });
+    }
+
+    // ===== Logic =====
+    function getShots() {
+      return Object.values(currentCounts).reduce((a, b) => a + b, 0) + xCount + fCount;
+    }
+    function getRings() {
+      let sum = 0;
+      for (const [score, count] of Object.entries(currentCounts)) {
+        sum += Number(score) * count;
+      }
+      sum += xCount * 10;
+      return sum;
+    }
+    function getAvg() {
+      const shots = getShots();
+      return shots > 0 ? (getRings() / shots).toFixed(2) : '0.00';
+    }
+
+    function addScore(score) {
+      currentCounts[score] = (currentCounts[score] || 0) + 1;
+      historyStack.push({ type: 'score', score });
+      if (historyStack.length > 300) historyStack.shift();
+      updateUI();
+      saveState();
+      if (navigator.vibrate) navigator.vibrate(8);
+    }
+
+    function addX() {
+      if (xfMode === 'off') { showToast('X ist deaktiviert'); return; }
+      xCount++;
+      historyStack.push({ type: 'x' });
+      if (historyStack.length > 300) historyStack.shift();
+      updateUI();
+      saveState();
+      if (navigator.vibrate) navigator.vibrate(8);
+      showToast('X (Innenzehner)');
+    }
+
+    function addF() {
+      if (xfMode === 'off' || xfMode === 'xonly') { showToast('F ist deaktiviert'); return; }
+      fCount++;
+      historyStack.push({ type: 'f' });
+      if (historyStack.length > 300) historyStack.shift();
+      updateUI();
+      saveState();
+      if (navigator.vibrate) navigator.vibrate(8);
+      showToast('F (Fehlschuss)');
+    }
+
+    function removeScore(score) {
+      if ((currentCounts[score] || 0) <= 0) return;
+      currentCounts[score]--;
+      for (let i = historyStack.length - 1; i >= 0; i--) {
+        if (historyStack[i].type === 'score' && historyStack[i].score === score) {
+          historyStack.splice(i, 1);
+          break;
+        }
+      }
+      updateUI();
+      saveState();
+    }
+
+    function removeX() {
+      if (xCount <= 0) return;
+      xCount--;
+      for (let i = historyStack.length - 1; i >= 0; i--) {
+        if (historyStack[i].type === 'x') {
+          historyStack.splice(i, 1);
+          break;
+        }
+      }
+      updateUI();
+      saveState();
+      showToast('X entfernt');
+    }
+
+    function removeF() {
+      if (fCount <= 0) return;
+      fCount--;
+      for (let i = historyStack.length - 1; i >= 0; i--) {
+        if (historyStack[i].type === 'f') {
+          historyStack.splice(i, 1);
+          break;
+        }
+      }
+      updateUI();
+      saveState();
+      showToast('F entfernt');
+    }
+
+    function setX(n) {
+      const prev = xCount;
+      xCount = Math.max(0, Math.min(60, n | 0));
+      if (xCount !== prev) {
+        historyStack.push({ type: 'setx', from: prev, to: xCount });
+        if (historyStack.length > 300) historyStack.shift();
+        updateUI();
+        saveState();
+        showToast(`X: ${xCount}`);
+      }
+    }
+
+    function setF(n) {
+      const prev = fCount;
+      fCount = Math.max(0, Math.min(60, n | 0));
+      if (fCount !== prev) {
+        historyStack.push({ type: 'setf', from: prev, to: fCount });
+        if (historyStack.length > 300) historyStack.shift();
+        updateUI();
+        saveState();
+        showToast(`F: ${fCount}`);
+      }
+    }
+
+    function undo() {
+      if (historyStack.length === 0) { showToast('Nichts zum Rückgängigmachen'); return; }
+      const last = historyStack.pop();
+      if (last.type === 'score') {
+        if (currentCounts[last.score] > 0) currentCounts[last.score]--;
+        showToast(`Rückgängig: ${last.score}`);
+      } else if (last.type === 'x') {
+        if (xCount > 0) xCount--;
+        showToast('Rückgängig: X');
+      } else if (last.type === 'f') {
+        if (fCount > 0) fCount--;
+        showToast('Rückgängig: F');
+      } else if (last.type === 'setx') {
+        xCount = last.from;
+        showToast(`Rückgängig: X → ${last.from}`);
+      } else if (last.type === 'setf') {
+        fCount = last.from;
+        showToast(`Rückgängig: F → ${last.from}`);
+      }
+      updateUI();
+      saveState();
+    }
+
+    function clearCurrentSerie() {
+      if (getShots() === 0) { showToast('Serie ist bereits leer'); return; }
+      if (!confirm('Aktuelle Serie wirklich leeren?')) return;
+      resetCounts();
+      historyStack = [];
+      updateUI();
+      saveState();
+      showToast('Serie geleert');
+    }
+
+    function resetCounts() {
+      SCORES.forEach(s => currentCounts[s] = 0);
+      xCount = 0;
+      fCount = 0;
+    }
+
+    function updateUI() {
+      const shots = getShots();
+      const rings = getRings();
+      const avg = getAvg();
+
+      totalShotsEl.textContent = shots;
+      totalRingsEl.textContent = rings;
+      averageEl.textContent = avg;
+      totalXEl.textContent = xCount;
+      totalFEl.textContent = fCount;
+      serieBadgeEl.textContent = `Serie ${serieNumber}`;
+      serieMetaEl.textContent = `${shots} Schuss${shots !== 1 ? 'e' : ''}`;
+
+      document.querySelectorAll('.tile').forEach(tile => {
+        const score = tile.dataset.score;
+        if (score === 'XF') {
+          const xEl = tile.querySelector('.split-count.x-count');
+          const fEl = tile.querySelector('.split-count.f-count');
+          if (xEl) {
+            xEl.textContent = xCount;
+            xEl.classList.toggle('has-value', xCount > 0);
+          }
+          if (fEl) {
+            fEl.textContent = fCount;
+            fEl.classList.toggle('has-value', fCount > 0);
+          }
+          return;
+        }
+        const count = currentCounts[score] || 0;
+        const countEl = tile.querySelector('.tile-count');
+        if (countEl) {
+          countEl.textContent = count;
+          countEl.classList.toggle('has-value', count > 0);
+        }
+        // Corner mode: X on 10 / F on 0
+        if (score === '10' || score === '0') {
+          const sideCount = tile.querySelector('.corner-side-count');
+          if (sideCount) {
+            const n = score === '10' ? xCount : fCount;
+            sideCount.textContent = n;
+            sideCount.classList.toggle('has-value', n > 0);
+          }
+        }
+      });
+
+      // Stats X/F dim when off
+      const xStat = document.getElementById('statX');
+      const fStat = document.getElementById('statF');
+      if (xStat) xStat.style.opacity = xfMode === 'off' ? '0.35' : '1';
+      if (fStat) fStat.style.opacity = (xfMode === 'off' || xfMode === 'xonly') ? '0.35' : '1';
+
+      renderSessionSeries();
+    }
+
+    function renderSessionSeries() {
+      if (sessionSeries.length === 0) {
+        sessionSeriesListEl.style.display = 'none';
+        return;
+      }
+      sessionSeriesListEl.style.display = 'block';
+      sessionSeriesItemsEl.innerHTML = '';
+
+      let totalRingsAll = 0, totalShotsAll = 0, totalXAll = 0, totalFAll = 0;
+
+      sessionSeries.forEach((s, i) => {
+        totalRingsAll += s.rings;
+        totalShotsAll += s.shots;
+        totalXAll += s.x || 0;
+        totalFAll += s.f || 0;
+        const item = document.createElement('div');
+        item.className = 'series-item';
+        item.innerHTML = `
+          <div class="series-item-left">
+            <div class="series-item-title">Serie ${i + 1}</div>
+            <div class="series-item-sub">${s.shots} Sch. · Ø ${s.avg}${s.x ? ' · X:' + s.x : ''}${s.f ? ' · F:' + s.f : ''}</div>
+          </div>
+          <div class="series-item-rings">${s.rings}</div>
+        `;
+        sessionSeriesItemsEl.appendChild(item);
+      });
+
+      const curShots = getShots();
+      if (curShots > 0) {
+        totalRingsAll += getRings();
+        totalShotsAll += curShots;
+        totalXAll += xCount;
+        totalFAll += fCount;
+      }
+
+      const summary = document.createElement('div');
+      summary.className = 'series-item';
+      summary.style.borderColor = 'var(--accent)';
+      summary.innerHTML = `
+        <div class="series-item-left">
+          <div class="series-item-title">Gesamt</div>
+          <div class="series-item-sub">${totalShotsAll} Sch. · Ø ${totalShotsAll ? (totalRingsAll / totalShotsAll).toFixed(2) : '0.00'}${totalXAll ? ' · X:' + totalXAll : ''}${totalFAll ? ' · F:' + totalFAll : ''}</div>
+        </div>
+        <div class="series-item-rings">${totalRingsAll}</div>
+      `;
+      sessionSeriesItemsEl.appendChild(summary);
+    }
+
+    function snapshotCurrent() {
+      return {
+        counts: { ...currentCounts },
+        rings: getRings(),
+        shots: getShots(),
+        avg: getAvg(),
+        x: xCount,
+        f: fCount
+      };
+    }
+
+    function finishSerie() {
+      if (getShots() === 0) { showToast('Keine Schüsse in dieser Serie'); return; }
+      sessionSeries.push(snapshotCurrent());
+      resetCounts();
+      historyStack = [];
+      serieNumber++;
+      updateUI();
+      saveState();
+      showToast(`Serie ${serieNumber - 1} abgeschlossen`);
+    }
+
+    function startNewSerie() {
+      if (getShots() > 0) {
+        finishSerie();
+      } else if (sessionSeries.length === 0) {
+        showToast('Du bist bereits in Serie 1');
+      } else {
+        showToast(`Serie ${serieNumber} ist aktiv`);
+      }
+    }
+
+    // ===== Slider (Long-Press X / F) =====
+    function openSlider(mode) {
+      sliderMode = mode;
+      const val = mode === 'x' ? xCount : fCount;
+      sliderInput.value = val;
+      sliderValue.textContent = val;
+      sliderTitle.textContent = mode === 'x' ? 'X (Innenzehner) einstellen' : 'F (Fehlschuss) einstellen';
+      sliderValue.classList.toggle('f-mode', mode === 'f');
+      sliderInput.classList.toggle('f-mode', mode === 'f');
+      sliderModal.classList.add('show');
+    }
+
+    sliderInput.addEventListener('input', () => {
+      sliderValue.textContent = sliderInput.value;
+    });
+
+    document.getElementById('cancelSliderBtn').addEventListener('click', () => {
+      sliderModal.classList.remove('show');
+      sliderMode = null;
+    });
+    document.getElementById('confirmSliderBtn').addEventListener('click', () => {
+      const n = parseInt(sliderInput.value, 10) || 0;
+      if (sliderMode === 'x') setX(n);
+      else if (sliderMode === 'f') setF(n);
+      sliderModal.classList.remove('show');
+      sliderMode = null;
+    });
+    sliderModal.addEventListener('click', (e) => {
+      if (e.target === sliderModal) {
+        sliderModal.classList.remove('show');
+        sliderMode = null;
+      }
+    });
+
+    function bindLongPress(el, mode) {
+      let timer = null;
+      let pressed = false;
+      const start = (e) => {
+        pressed = true;
+        timer = setTimeout(() => {
+          if (pressed) {
+            openSlider(mode);
+            if (navigator.vibrate) navigator.vibrate(20);
+          }
+        }, 450);
+      };
+      const end = () => {
+        pressed = false;
+        clearTimeout(timer);
+      };
+      el.addEventListener('touchstart', start, { passive: true });
+      el.addEventListener('mousedown', start);
+      el.addEventListener('touchend', end);
+      el.addEventListener('mouseup', end);
+      el.addEventListener('mouseleave', end);
+      el.addEventListener('touchcancel', end);
+    }
+    bindLongPress(document.getElementById('statX'), 'x');
+    bindLongPress(document.getElementById('statF'), 'f');
+
+    // ===== Save =====
+    function openSaveModal() {
+      const hasCurrent = getShots() > 0;
+      if (sessionSeries.length === 0 && !hasCurrent) {
+        showToast('Nichts zum Speichern');
+        return;
+      }
+
+      let allSeries = [...sessionSeries];
+      if (hasCurrent) allSeries.push(snapshotCurrent());
+
+      const totalRings = allSeries.reduce((s, x) => s + x.rings, 0);
+      const totalShots = allSeries.reduce((s, x) => s + x.shots, 0);
+      const totalX = allSeries.reduce((s, x) => s + (x.x || 0), 0);
+      const totalF = allSeries.reduce((s, x) => s + (x.f || 0), 0);
+      const avg = totalShots ? (totalRings / totalShots).toFixed(2) : '0.00';
+
+      savePreview.innerHTML = `
+        <strong>${allSeries.length} Serie${allSeries.length > 1 ? 'n' : ''}</strong><br>
+        ${totalShots} Schüsse · <strong style="color:var(--accent)">${totalRings} Ringe</strong> · Ø ${avg}
+        ${totalX ? ` · <span style="color:var(--x-color)">X: ${totalX}</span>` : ''}
+        ${totalF ? ` · <span style="color:var(--f-color)">F: ${totalF}</span>` : ''}
+      `;
+      commentInput.value = '';
+      saveModal.classList.add('show');
+      setTimeout(() => commentInput.focus(), 80);
+    }
+
+    function aggregateCounts(allSeries) {
+      const totals = {};
+      SCORES.forEach(s => { totals[s] = 0; });
+      allSeries.forEach(serie => {
+        if (serie.counts) {
+          SCORES.forEach(s => { totals[s] += serie.counts[s] || 0; });
+        }
+      });
+      return totals;
+    }
+
+    function confirmSave() {
+      const hasCurrent = getShots() > 0;
+      let allSeries = [...sessionSeries];
+      if (hasCurrent) allSeries.push(snapshotCurrent());
+
+      const totalRings = allSeries.reduce((s, x) => s + x.rings, 0);
+      const totalShots = allSeries.reduce((s, x) => s + x.shots, 0);
+      const totalX = allSeries.reduce((s, x) => s + (x.x || 0), 0);
+      const totalF = allSeries.reduce((s, x) => s + (x.f || 0), 0);
+      const avg = totalShots ? (totalRings / totalShots).toFixed(2) : '0.00';
+      const comment = commentInput.value.trim();
+      const counts = aggregateCounts(allSeries);
+
+      const entry = {
+        id: Date.now(),
+        date: new Date().toISOString(),
+        seriesCount: allSeries.length,
+        totalRings, totalShots, avg, totalX, totalF, comment, counts,
+        series: allSeries.map(s => ({
+          rings: s.rings, shots: s.shots, avg: s.avg,
+          x: s.x || 0, f: s.f || 0,
+          counts: s.counts ? { ...s.counts } : {}
+        }))
+      };
+
+      let history = loadHistory();
+      history.unshift(entry);
+      if (history.length > MAX_HISTORY) history = history.slice(0, MAX_HISTORY);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+
+      sessionSeries = [];
+      resetCounts();
+      historyStack = [];
+      serieNumber = 1;
+      updateUI();
+      saveState();
+      saveModal.classList.remove('show');
+      showToast('Ergebnis gespeichert');
+      renderHistory();
+    }
+
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function formatRingBreakdown(counts, totalX) {
+      if (!counts) return '';
+      // X zählen als Innenzehner separat; 10er-Kachel ohne X
+      const chips = SCORES.map(s => {
+        const n = counts[s] || 0;
+        return `<span class="ring-chip ${n === 0 ? 'zero' : ''}"><strong>${s}</strong>×${n}</span>`;
+      }).join('');
+      const xChip = totalX
+        ? `<span class="ring-chip x-tag"><strong>X</strong>×${totalX}</span>`
+        : '';
+      return `<div class="history-rings-detail">${xChip}${chips}</div>`;
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const history = loadHistory();
+      if (history.length === 0) {
+        list.innerHTML = '<div class="empty">Noch keine gespeicherten Ergebnisse</div>';
+        return;
+      }
+      list.innerHTML = '';
+      history.forEach(entry => {
+        const date = new Date(entry.date);
+        const dateStr = date.toLocaleDateString('de-DE', {
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        });
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.innerHTML = `
+          <div class="history-top">
+            <div class="history-date">${dateStr}</div>
+            <div class="history-rings">${entry.totalRings}</div>
+          </div>
+          ${entry.comment ? `<div class="history-comment">„${escapeHtml(entry.comment)}“</div>` : ''}
+          <div class="history-meta">
+            <span class="tag">${entry.seriesCount} Serie${entry.seriesCount > 1 ? 'n' : ''}</span>
+            <span class="tag">${entry.totalShots} Schüsse</span>
+            <span class="tag green">Ø ${entry.avg}</span>
+            ${entry.totalX ? `<span class="tag x-tag">X: ${entry.totalX}</span>` : ''}
+            ${entry.totalF ? `<span class="tag f-tag">F: ${entry.totalF}</span>` : ''}
+          </div>
+          ${formatRingBreakdown(entry.counts, entry.totalX)}
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    function clearHistory() {
+      if (!confirm('Gesamten Verlauf wirklich löschen?')) return;
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+      showToast('Verlauf gelöscht');
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          currentCounts, xCount, fCount, historyStack, sessionSeries, serieNumber
+        }));
+      } catch {}
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (data.currentCounts) currentCounts = { ...currentCounts, ...data.currentCounts };
+          if (typeof data.xCount === 'number') xCount = data.xCount;
+          if (typeof data.fCount === 'number') fCount = data.fCount;
+          if (Array.isArray(data.historyStack)) historyStack = data.historyStack;
+          if (Array.isArray(data.sessionSeries)) sessionSeries = data.sessionSeries;
+          if (data.serieNumber) serieNumber = data.serieNumber;
+        }
+      } catch {}
+    }
+
+    // ===== Draggable FAB =====
+    function initFabDrag() {
+      let isDragging = false;
+      let startX, startY, origX, origY;
+      let moved = false;
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(FAB_POS_KEY) || 'null');
+        if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+          fab.style.left = saved.x + 'px';
+          fab.style.top = saved.y + 'px';
+          fab.style.right = 'auto';
+          fab.style.bottom = 'auto';
+        } else {
+          fab.style.right = '16px';
+          fab.style.bottom = '64px';
+        }
+      } catch {
+        fab.style.right = '16px';
+        fab.style.bottom = '64px';
+      }
+
+      function getPoint(e) {
+        if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        return { x: e.clientX, y: e.clientY };
+      }
+
+      function onStart(e) {
+        const p = getPoint(e);
+        isDragging = true;
+        moved = false;
+        startX = p.x;
+        startY = p.y;
+        const rect = fab.getBoundingClientRect();
+        origX = rect.left;
+        origY = rect.top;
+        fab.classList.add('dragging');
+        e.preventDefault();
+      }
+
+      function onMove(e) {
+        if (!isDragging) return;
+        const p = getPoint(e);
+        const dx = p.x - startX;
+        const dy = p.y - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+
+        let newX = origX + dx;
+        let newY = origY + dy;
+
+        const maxX = window.innerWidth - fab.offsetWidth - 4;
+        const maxY = window.innerHeight - fab.offsetHeight - 4;
+        newX = Math.max(4, Math.min(newX, maxX));
+        newY = Math.max(4, Math.min(newY, maxY));
+
+        fab.style.left = newX + 'px';
+        fab.style.top = newY + 'px';
+        fab.style.right = 'auto';
+        fab.style.bottom = 'auto';
+        e.preventDefault();
+      }
+
+      function onEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        fab.classList.remove('dragging');
+
+        const rect = fab.getBoundingClientRect();
+        localStorage.setItem(FAB_POS_KEY, JSON.stringify({ x: rect.left, y: rect.top }));
+
+        if (!moved) startNewSerie();
+      }
+
+      fab.addEventListener('mousedown', onStart);
+      fab.addEventListener('touchstart', onStart, { passive: false });
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('mouseup', onEnd);
+      window.addEventListener('touchend', onEnd);
+    }
+
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const view = btn.dataset.view;
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(view === 'scoring' ? 'viewScoring' : 'viewHistory').classList.add('active');
+        fab.style.display = view === 'scoring' ? 'flex' : 'none';
+        if (view === 'history') renderHistory();
+      });
+    });
+
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+    }
+
+    document.getElementById('undoBtn').addEventListener('click', undo);
+    document.getElementById('clearSerieBtn').addEventListener('click', clearCurrentSerie);
+    document.getElementById('finishSerieBtn').addEventListener('click', finishSerie);
+    document.getElementById('saveSessionBtn').addEventListener('click', openSaveModal);
+    document.getElementById('cancelSaveBtn').addEventListener('click', () => saveModal.classList.remove('show'));
+    document.getElementById('confirmSaveBtn').addEventListener('click', confirmSave);
+    document.getElementById('clearHistoryBtn').addEventListener('click', clearHistory);
+    saveModal.addEventListener('click', (e) => { if (e.target === saveModal) saveModal.classList.remove('show'); });
+
+    const menuToggle = document.getElementById('menuToggle');
+    const menuPanel = document.getElementById('menuPanel');
+    const helpModal = document.getElementById('helpModal');
+    menuToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menuPanel.classList.toggle('show');
+    });
+    document.querySelectorAll('.menu-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.xf) {
+          setXfMode(btn.dataset.xf);
+        }
+        menuPanel.classList.remove('show');
+      });
+    });
+    document.getElementById('helpMenuBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      menuPanel.classList.remove('show');
+      helpModal.classList.add('show');
+    });
+    document.getElementById('closeHelpBtn').addEventListener('click', () => {
+      helpModal.classList.remove('show');
+    });
+    helpModal.addEventListener('click', (e) => {
+      if (e.target === helpModal) helpModal.classList.remove('show');
+    });
+    document.addEventListener('click', (e) => {
+      if (!menuPanel.contains(e.target) && e.target !== menuToggle) {
+        menuPanel.classList.remove('show');
+      }
+    });
+
+    initTheme();
+    loadState();
+    updateMenuUI();
+    renderGrid();
+    updateUI();
+    renderHistory();
+    initFabDrag();
+
+    // PWA: Service Worker registrieren
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
