@@ -669,6 +669,14 @@
           <span>Kein X und kein F</span>
         </button>
         <div class="menu-divider"></div>
+        <button type="button" class="menu-option" id="shareResultBtn">
+          Ergebnis teilen
+          <span>Aktuelle Session oder letztes Ergebnis</span>
+        </button>
+        <button type="button" class="menu-option" id="shareAppBtn">
+          App teilen
+          <span>Link zur Ringrechner-App senden</span>
+        </button>
         <button type="button" class="menu-option" id="helpMenuBtn">
           Hilfe / Funktionen
           <span>Beschreibung aller Funktionen</span>
@@ -1724,6 +1732,16 @@
       menuPanel.classList.remove('show');
       helpModal.classList.add('show');
     });
+    document.getElementById('shareResultBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      menuPanel.classList.remove('show');
+      shareResult();
+    });
+    document.getElementById('shareAppBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      menuPanel.classList.remove('show');
+      shareApp();
+    });
     document.getElementById('closeHelpBtn').addEventListener('click', () => {
       helpModal.classList.remove('show');
     });
@@ -1735,6 +1753,113 @@
         menuPanel.classList.remove('show');
       }
     });
+
+    function buildShareText() {
+      // Aktuelle Session (abgeschlossene Serien + ggf. laufende Serie)
+      const hasCurrent = getShots() > 0;
+      let allSeries = [...sessionSeries];
+      if (hasCurrent) allSeries.push(snapshotCurrent());
+
+      if (allSeries.length > 0) {
+        const totalRings = allSeries.reduce((s, x) => s + x.rings, 0);
+        const totalShots = allSeries.reduce((s, x) => s + x.shots, 0);
+        const totalX = allSeries.reduce((s, x) => s + (x.x || 0), 0);
+        const totalF = allSeries.reduce((s, x) => s + (x.f || 0), 0);
+        const avg = totalShots ? (totalRings / totalShots).toFixed(2) : '0.00';
+        const counts = typeof aggregateCounts === 'function' ? aggregateCounts(allSeries) : null;
+
+        let lines = [
+          '🎯 Ringrechner – Ergebnis',
+          '',
+          `${allSeries.length} Serie${allSeries.length > 1 ? 'n' : ''} · ${totalShots} Schüsse`,
+          `Ringe: ${totalRings} · Ø ${avg}`,
+        ];
+        if (totalX) lines.push(`Innenzehner (X): ${totalX}`);
+        if (totalF) lines.push(`Fehlschüsse (F): ${totalF}`);
+        if (counts) {
+          const parts = SCORES.filter(s => (counts[s] || 0) > 0).map(s => `${s}×${counts[s]}`);
+          if (parts.length) lines.push('Aufschlüsselung: ' + parts.join(' · '));
+        }
+        if (allSeries.length > 1) {
+          lines.push('');
+          allSeries.forEach((s, i) => {
+            lines.push(`Serie ${i + 1}: ${s.rings} Ringe (${s.shots} Sch., Ø ${s.avg}${s.x ? ', X:' + s.x : ''}${s.f ? ', F:' + s.f : ''})`);
+          });
+        }
+        return lines.join('\n');
+      }
+
+      // Fallback: letztes gespeichertes Ergebnis
+      const history = loadHistory();
+      if (history.length > 0) {
+        const e = history[0];
+        let lines = [
+          '🎯 Ringrechner – Letztes Ergebnis',
+          '',
+          `${e.seriesCount} Serie${e.seriesCount > 1 ? 'n' : ''} · ${e.totalShots} Schüsse`,
+          `Ringe: ${e.totalRings} · Ø ${e.avg}`,
+        ];
+        if (e.totalX) lines.push(`Innenzehner (X): ${e.totalX}`);
+        if (e.totalF) lines.push(`Fehlschüsse (F): ${e.totalF}`);
+        if (e.counts) {
+          const parts = SCORES.filter(s => (e.counts[s] || 0) > 0).map(s => `${s}×${e.counts[s]}`);
+          if (parts.length) lines.push('Aufschlüsselung: ' + parts.join(' · '));
+        }
+        if (e.comment) lines.push(`Kommentar: ${e.comment}`);
+        return lines.join('\n');
+      }
+
+      return null;
+    }
+
+    async function shareResult() {
+      const text = buildShareText();
+      if (!text) {
+        showToast('Nichts zum Teilen – erst Ergebnis erfassen');
+        return;
+      }
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: 'Ringrechner', text });
+          showToast('Geteilt');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('In Zwischenablage kopiert');
+      } catch {
+        showToast('Teilen nicht möglich');
+      }
+    }
+
+    async function shareApp() {
+      const url = window.location.href.split('#')[0];
+      const title = 'Ringrechner';
+      const text = 'Ringrechner – App zum Auswerten von Schießergebnissen (Serien, X & F, Verlauf).\n\n' + url;
+      try {
+        if (navigator.share) {
+          const data = { title, text, url };
+          if (navigator.canShare && !navigator.canShare(data)) {
+            await navigator.share({ title, text });
+          } else {
+            await navigator.share(data);
+          }
+          showToast('App-Link geteilt');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('App-Link in Zwischenablage');
+      } catch {
+        showToast('Teilen nicht möglich');
+      }
+    }
 
     initTheme();
     loadState();
